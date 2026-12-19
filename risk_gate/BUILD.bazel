@@ -1,0 +1,9 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+# Building this crate requires a Rattle toolchain checkout as the
+# @rattle Bazel module; see tests/outside in that repository.
+# It has not been built yet: bootstrapping needs 32 GiB of memory
+# and four to six hours on 12 cores.
+rattle_library(
+    name = "risk_gate",
+)

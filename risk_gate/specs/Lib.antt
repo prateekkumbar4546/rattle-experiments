@@ -1,0 +1,21 @@
+-- Specifications for the risk-gate contracts.
+-- Status: unverified until the crate builds with a Rattle
+-- toolchain on a machine that meets its requirements.
+
+from Prim.Native.Nat use ℕ
+from native.Bool use ltb, andb
+from std.Bool use cond
+
+-- Largest value within cap, as a mathematical function.
+-- Division here is natural-number division, rounding down.
+abbrev pub cap_value : ℕ → ℕ → ℕ
+cap_value equity cap_bps = equity * cap_bps / 10000
+
+-- The gate as a proposition-valued function: a proposal is
+-- allowed exactly when it is positive, the position count is
+-- below the maximum, and the proposal is within cap.
+abbrev pub gate : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+gate equity open_positions proposed cap_bps max_positions =
+  andb (ltb 0 proposed)
+    (andb (ltb open_positions max_positions)
+      (cond (ltb (cap_value equity cap_bps) proposed) false true))

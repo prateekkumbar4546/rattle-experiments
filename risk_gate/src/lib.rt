@@ -1,0 +1,93 @@
+//! A small risk gate with contracts, written for Rattle.
+//!
+//! Status: unverified. The Rattle toolchain needs x86-64 Linux
+//! with 16 GiB of memory to run programs and 32 GiB plus four to
+//! six hours on 12 cores to bootstrap from source. Until this
+//! crate is built on such a machine, these contracts are a
+//! specification, not a proof. The Python reference in
+//! `reference/risk_gate.py` mirrors them and is property-tested.
+//!
+//! All money is integer cents and all percentages are basis
+//! points, so every contract is exact integer arithmetic.
+
+/// Equity bound that keeps every product below inside u64:
+/// 1_000_000_000_000 * 10_000 = 10^16 < 2^64.
+pub const MAX_EQUITY_CENTS: u64 = 1_000_000_000_000;
+pub const BPS: u64 = 10_000;
+
+/// Largest position value allowed by the cap, rounded down so
+/// the cap is never exceeded by rounding.
+#[total]
+pub fn cap_value_cents(equity_cents: u64, cap_bps: u64) -> u64
+    requires { equity_cents ≤ MAX_EQUITY_CENTS × 0 < cap_bps × cap_bps ≤ BPS }
+    ensures {
+        result ≤ equity_cents
+        × result * BPS ≤ equity_cents * cap_bps
+        × equity_cents * cap_bps < (result + 1) * BPS
+    }
+{
+    equity_cents * cap_bps / BPS
+}
+
+/// Stop price, rounded up so the stop is never wider than stated.
+#[total]
+pub fn stop_price_cents(entry_cents: u64, stop_bps: u64) -> u64
+    requires { 0 < entry_cents × entry_cents ≤ MAX_EQUITY_CENTS
+               × 0 < stop_bps × stop_bps < BPS }
+    ensures {
+        1 ≤ result × result ≤ entry_cents
+        × entry_cents * (BPS - stop_bps) ≤ result * BPS
+    }
+{
+    let numerator = entry_cents * (BPS - stop_bps);
+    let rounded = (numerator + BPS - 1) / BPS;
+    if rounded < 1 { 1 } else { rounded }
+}
+
+/// True only when a new position respects every limit: positive
+/// size, fewer open positions than the maximum, and within cap.
+#[total]
+pub fn risk_gate(
+    equity_cents: u64,
+    open_positions: u64,
+    proposed_cents: u64,
+    cap_bps: u64,
+    max_positions: u64,
+) -> bool
+    requires { equity_cents ≤ MAX_EQUITY_CENTS
+               × 0 < cap_bps × cap_bps ≤ BPS × 0 < max_positions }
+    ensures {
+        result ≡ specs.gate equity_cents open_positions
+                     proposed_cents cap_bps max_positions
+    }
+{
+    proposed_cents > 0
+        && open_positions < max_positions
+        && proposed_cents <= cap_value_cents(equity_cents, cap_bps)
+}
+
+/// Whole shares sized by both the risk budget and the value cap.
+/// Either limit can bind; neither is ever exceeded.
+#[total]
+pub fn shares_for_risk(
+    equity_cents: u64,
+    entry_cents: u64,
+    stop_cents: u64,
+    risk_bps: u64,
+    cap_bps: u64,
+) -> u64
+    requires { equity_cents ≤ MAX_EQUITY_CENTS
+               × stop_cents < entry_cents × entry_cents ≤ MAX_EQUITY_CENTS
+               × 0 < risk_bps × risk_bps ≤ BPS
+               × 0 < cap_bps × cap_bps ≤ BPS }
+    ensures {
+        result * (entry_cents - stop_cents)
+            ≤ equity_cents * risk_bps / BPS
+        × result * entry_cents ≤ specs.cap_value equity_cents cap_bps
+    }
+{
+    let risk_budget = equity_cents * risk_bps / BPS;
+    let by_risk = risk_budget / (entry_cents - stop_cents);
+    let by_cap = cap_value_cents(equity_cents, cap_bps) / entry_cents;
+    if by_risk < by_cap { by_risk } else { by_cap }
+}
