@@ -1,0 +1,29 @@
+-- Unverified specification. A field excludes its outer separator.
+from Prim.Native.Nat use ℕ
+from native.Bool use eqb
+from std.Bool use Bool, cond, false, true, ◌||◌
+from std.List use List, [], ◌∷◌
+from std.Option use Option, none, some
+
+abbrev prepend : ℕ → Option (List ℕ) → Option (List ℕ)
+prepend _ none = none
+prepend byte (some tail) = some (byte ∷ tail)
+
+abbrev bare : List ℕ → Option (List ℕ)
+bare [] = some []
+bare (x ∷ xs) =
+  cond (eqb x 34 || eqb x 44 || eqb x 13 || eqb x 10)
+    none (prepend x (bare xs))
+
+-- A pending quote closes the field at EOF. Only a second quote
+-- can follow it, in which case the pair contributes one byte.
+abbrev quoted : Bool → List ℕ → Option (List ℕ)
+quoted pending [] = cond pending (some []) none
+quoted pending (x ∷ xs) =
+  cond pending
+    (cond (eqb x 34) (prepend 34 (quoted false xs)) none)
+    (cond (eqb x 34) (quoted true xs) (prepend x (quoted false xs)))
+
+abbrev pub decode : List ℕ → Option (List ℕ)
+decode [] = some []
+decode (x ∷ xs) = cond (eqb x 34) (quoted false xs) (bare (x ∷ xs))
