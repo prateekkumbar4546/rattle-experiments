@@ -52,6 +52,24 @@ Worked example: $10,000 equity, 1% risk budget, $50 entry,
 $47.50 stop gives 40 shares by risk; a tighter $49.90 stop
 makes the 25% value cap bind at 50 shares instead.
 
+## Experiment 2: one CSV field
+
+Decode a single field, not a whole record. A bare field cannot
+contain a comma, double quote, CR or LF. Inside quotes, commas
+and line breaks are data and a pair of quotes means one quote.
+For example, `"a,""b"""` decodes to `a,"b"`. An empty field
+is valid; an unterminated quote is not.
+
+The [unverified Rattle parser](csv_field/src/lib.rt) writes into
+a buffer at least as long as the input. On success, use just the
+returned prefix length; on failure, discard the buffer. The
+[Python reference](reference/csv_field.py) returns those bytes
+or `None`. Its tests include round trips with Python's CSV writer:
+
+```sh
+python3 tests/test_csv_field.py
+```
+
 ## Where this style fits, and where it does not
 
 Good fits are small, exact, high-consequence components:
