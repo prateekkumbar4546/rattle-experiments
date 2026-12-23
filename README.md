@@ -11,6 +11,44 @@ used in production either. This repository is a place to learn
 what contract-first development feels like on small, exact
 components, and to keep the specifications honest.
 
+## Demo (Python reference, no installs)
+
+The Rattle toolchain is not built (see below), but the Python
+reference implementations run anywhere with Python 3:
+
+```sh
+$ python3 tests/test_risk_gate.py
+PASS test_cap_boundaries
+PASS test_cap_never_exceeded_and_maximal
+PASS test_gate_boundaries
+PASS test_gate_exactly_matches_limits
+PASS test_shares_respect_both_limits
+PASS test_shares_worked_example
+PASS test_stop_boundaries
+PASS test_stop_never_wider_than_stated
+8/8 passed
+
+$ python3 -c "
+import sys; sys.path.insert(0, 'reference')
+from risk_gate import shares_for_risk, cap_value_cents
+from csv_field import parse_field
+print('shares, 47.50 stop:', shares_for_risk(1_000_000, 5_000, 4_750))
+print('shares, 49.90 stop:', shares_for_risk(1_000_000, 5_000, 4_990))
+print('25% cap on 10000.00:', cap_value_cents(1_000_000))
+print(parse_field(b'\"a,\"\"b\"\"\"'))
+print(parse_field(b'\"unterminated'))
+"
+shares, 47.50 stop: 40
+shares, 49.90 stop: 50
+25% cap on 10000.00: 250000
+b'a,"b"'
+None
+```
+
+Money is integer cents throughout, so the cap on $10,000.00 at
+25% comes back as 250000 cents, and a tighter stop makes the
+value cap bind at 50 shares instead of the risk budget at 40.
+
 ## Why nothing here is proved yet
 
 Building the Rattle compiler from source takes four to six hours
