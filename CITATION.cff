@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+title: "Rattle experiments"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - family-names: Kumbar
+    given-names: Prateek Kumar
+abstract: "Small components written for Rattle, a Rust-like dependently-typed language with requires and ensures contracts."
+repository-code: "https://github.com/prateekkumbar4546/rattle-experiments"
+url: "https://github.com/prateekkumbar4546/rattle-experiments"
+license: MIT

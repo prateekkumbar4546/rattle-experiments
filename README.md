@@ -117,6 +117,19 @@ statistical, anything needing a package ecosystem, and anything
 that must run on macOS, Windows, or ARM today, since Rattle
 targets x86-64 Linux without glibc and has no package registry.
 
+## Citation
+
+If you use this software, please cite it:
+
+```bibtex
+@software{rattleexperiments2026,
+  author = {Kumbar, Prateek Kumar},
+  title = {Rattle experiments},
+  year = {2026},
+  url = {https://github.com/prateekkumbar4546/rattle-experiments}
+}
+```
+
 ## License
 
 MIT. Rattle itself is Apache-2.0; this repository contains no
