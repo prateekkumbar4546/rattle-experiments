@@ -1,4 +1,4 @@
-# Rattle experiments
+# Rattle experiments: contract-first components with property tests
 
 Small components written for [Rattle](https://github.com/anthropics/rattle),
 a Rust-like dependently-typed language with `requires`/`ensures`
